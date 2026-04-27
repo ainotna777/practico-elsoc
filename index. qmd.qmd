@@ -1,0 +1,106 @@
+---
+title: "Trabajo 2"
+author: "Antonia San Juan"
+format: html
+editor: visual
+echo: FALSE
+---
+
+# "Confianza gubernamental y legitimidad: juventudes chilenas"
+
+La siguiente investigación pretende abordar la existencia de una crisis de legitimidad gubernamental y política en Chile, donde principal unidad de análisis se representara por las juventudes chilenas, cuales expresan como variable latente del constructo de la *confianza.*
+
+Como se reportó en el práctico anterior, las variables sexo (mujer-hombre), convengen en que existen 5 puntos de diferencia entre hombres y mujeres en torno a la confianza a las instituciones y los medios. Los datos arrojados de aquella investigación distingue que si bien la legitimidad entre hombres y mujeres suele expresarse de manera similar, el condicionante de nivel educativo nos arroja datos estadísticamente significantes ya que, incluye que los niveles educacionales superior (como universidatrios y técnicos) suelen estar percibir adherencia al sistema, mientras que las personas con nivel educacional de media suelen estravarios puntos alejados a lo que reconocemos como integración.
+
+El proposito de esta investigación se volcará a reconocer el constructo de confianza en personas con diferentes niveles educativos, incluyendo las edades para conocer la latencia desde las perspectivas juveniles (consideraremos no joven a personas mayores de 29 años).
+
+#### Hipótesis
+
+Desde el nivel educacional y identificación de juventud de los sujetos, ¿Existe una crisis de legitmidad por parte de estos condicionantes hacia las instituciones gubernamentales y políticas en Chile?
+
+## Seleción de variables
+
+1.Variable confianza al gobierno (Ordinal, ya que va en escala likert de 0 a 5).
+
+2.Variable edad (razón).
+
+3.Variable nivel educacional (razón).
+
+4.Variable juventud (nominal).
+
+### Preparación
+
+```{r}
+library(tidyverse)
+library(sjlabelled)
+library(sjmisc)
+library(haven)
+
+ELSOC_2022 <- read_dta("input/ELSOC_2022.dta")
+
+names(ELSOC_2022)
+proc_elsoc <- ELSOC_2022 %>% 
+  select(
+    conf_gob ,      
+    conf_partidos ,
+    conf_congreso ,
+    edad ,         
+    nivel_educ  ,            
+  ) %>% 
+  
+  mutate(across(everything(), ~set_na(., na = c(-888, -999)))) %>% 
+  mutate(juventud = case_when(
+    edad <= 29 ~ "Joven",
+    edad >= 30 ~ "No Joven",
+    TRUE ~ NA_character_
+  )) %>% 
+  mutate(juventud = factor(juventud, levels = c("No Joven", "Joven"))) %>% 
+ 
+  var_labels(
+    conf_gob = "Confianza en el Gobierno",
+    edad = "Edad del encuestado",
+    nivel_educ = "Años de escolaridad",
+    juventud = "Pertenencia a grupo joven"
+  ) %>% 
+  mutate(conf_gob = set_labels(conf_gob, labels = c("Nada"=1, "Poca"=2, "Algo"=3, "Bastante"=4, "Mucha"=5)))
+
+
+view(proc_elsoc)
+```
+
+Seleccionamos nuestra variable de confiabilidad hacia el gobierno, el congreso y los partidos, como dimensión política cual nos dota la percepción de la capacidad de acción de la gubernamentabilidad, así indicandonos la existencia de adhesión o desafección de los sujetos de investigación. Esta variable representa el constructo de confiabilidad, cual está medida en una escala likert de 1 a 5.
+
+La variable de edad la dividiremos entre joven (personas entre 21 años a 29 años), y adultos (entre 30 años y 90 años). Esta variable cuenta como factor generacional, cual nos permite aislar en grupos los rangos etarios para proceder a realizar comparaciones estadísticas con otros grupos.
+
+Para el nivel educional, está medido en años de escolaridad cual se indica entre 1 año a 10 años. Esta variable representa el acceso al capital cultural, lo que nos permite realizar conclusiones teóricas sobre la integración de los individuos con el sistema gubernamental.
+
+Para la variable Juventud representa la identificación de la unidad de inesvtigación, donde esta agrupación será principal para demostrar si existe desafección a las instituciones en contexto post revuelta.
+
+Desde esta selección de variables, prontamente constuiremos un *índice* para nuestra variable latente, *confiabilidad a nivel de confianza.*
+
+#### Visualización y gráficos
+
+```{r}
+#|label: visualizacion
+#|echo: false
+#| message: false
+
+load("input/proc_elsoc.RData")
+library(ggplot2)
+library(patchwork) 
+
+g1 <- ggplot(proc_elsoc, aes(x = edad)) +
+  geom_histogram(binwidth = 2, fill = "blue", color = "pink") +
+  labs(title = "Distribución de la muestra por Edad", x = "Años", y = "Cantidad") +
+  theme_minimal()
+
+g2 <- ggplot(proc_elsoc, aes(x = juventud, y = as.numeric(conf_gob), fill = juventud)) +
+  geom_boxplot() +
+  labs(title = "Nivel de Confianza: Jóvenes vs No Jóvenes",
+       subtitle = "Escala 1 (Nada) a 5 (Mucho)",
+       x = "Grupo", y = "Confianza") +
+  theme_minimal() + theme(legend.position = "none")
+
+g1 / g2
+
+```
